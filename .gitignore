@@ -1,0 +1,5 @@
+.build/
+build/
+spike/
+*.xcodeproj
+.DS_Store
