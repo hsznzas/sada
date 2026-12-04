@@ -39,7 +39,8 @@ PLIST
 # the mic permission across updates. Without it (any other Mac), sign ad-hoc.
 IDENTITY=$(security find-identity -p codesigning | awk '/"Sada Release"/ {print $2; exit}')
 codesign --force --sign "${IDENTITY:--}" "$APP"
-echo "Built $APP ($VERSION, build $BUILD) signed by ${IDENTITY:+Sada Release}${IDENTITY:-ad-hoc}"
+SIGNER="ad-hoc"; [[ -n "$IDENTITY" ]] && SIGNER="Sada Release"
+echo "Built $APP ($VERSION, build $BUILD) signed by $SIGNER"
 
 if [[ "${1:-}" == "--install" ]]; then
   pkill -x Sada 2>/dev/null || true

@@ -8,6 +8,9 @@ struct Entry {
         if args.first == "snapshot", args.count >= 2 {
             exit(MainActor.assumeIsolated { Snapshot.run(to: args[1]) })
         }
+        if args.first == "update" {
+            exit(UpdateCLI.run(install: args.dropFirst().first == "install"))
+        }
         if args.first == "selftest" {
             exit(MainActor.assumeIsolated { SelfTest.run(input: args.dropFirst().first, output: args.dropFirst(2).first) })
         }
@@ -110,5 +113,29 @@ enum Snapshot {
         guard let png = rep.representation(using: .png, properties: [:]) else { return 1 }
         do { try png.write(to: URL(fileURLWithPath: path)) } catch { return 1 }
         return 0
+    }
+}
+
+/// Debug aid: `Sada update` checks GitHub; `Sada update install` installs over this copy.
+enum UpdateCLI {
+    static func run(install: Bool) -> Int32 {
+        let done = DispatchSemaphore(value: 0)
+        var code: Int32 = 0
+        Task.detached {
+            do {
+                let release = try await UpdateEngine.latestRelease()
+                print("this copy: \(UpdateEngine.currentVersion) | latest: \(release.version)")
+                if install {
+                    let installed = try await UpdateEngine.install(release) { print($0) }
+                    print("installed \(installed)")
+                }
+            } catch {
+                print("error: \(error.localizedDescription)")
+                code = 1
+            }
+            done.signal()
+        }
+        done.wait()
+        return code
     }
 }
